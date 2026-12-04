@@ -11,6 +11,18 @@
 | `test_보낸기록_추가하면_목록에_보인다` | 보내요 기록을 추가하면 "기록했어요" 알림이 뜨고 목록에 이름이 보인다 |
 | `test_이름없이_저장하면_저장되지_않는다` | 필수 값(이름)을 비우고 저장하면 안내 문구가 뜨고 입력 화면에 남는다 |
 
+## 실행 결과
+
+Android 에뮬레이터(Pixel 7 Pro)에서 실행한 화면입니다. 테스트 코드가 직접 누르고 입력합니다.
+
+| 보낸 기록 추가 → 목록에 표시 | 이름 없이 저장 → 막힘 |
+|:---:|:---:|
+| <img src="docs/images/add_entry.gif" width="240" alt="보낸 기록을 추가하면 기록했어요 알림이 뜨는 테스트 화면"> | <img src="docs/images/empty_name.gif" width="240" alt="이름 없이 저장하면 이름을 입력해 주세요 안내가 뜨는 테스트 화면"> |
+
+pytest-html 보고서입니다 (2개 통과, 2026-12-04).
+
+<img src="docs/images/report.png" width="720" alt="테스트 2개가 모두 통과한 pytest-html 보고서">
+
 ## 폴더
 
 ```
@@ -23,8 +35,11 @@ qa-maeum-book/
 │  ├─ login_page.py
 │  ├─ ledger_page.py
 │  └─ entry_form_page.py
-└─ tests/               시나리오 — "무엇을 확인하나"
-   └─ test_add_entry.py
+├─ tests/               시나리오 — "무엇을 확인하나"
+│  └─ test_add_entry.py
+├─ tools/
+│  └─ make_gif.py       테스트 녹화(mp4) → README용 GIF
+└─ docs/images/         README에 넣은 실행 결과 화면
 ```
 
 ## 실행
@@ -44,6 +59,14 @@ qa-maeum-book/
 |---|---|---|
 | `MAEUM_BOOK_APK` | `../app-maeum-book/build/app/outputs/flutter-apk/app-debug.apk` | APK를 다른 곳에 두었을 때 |
 | `APPIUM_AVD` | `Pixel_7_Pro` | 다른 에뮬레이터를 쓸 때 (`emulator -list-avds`로 이름 확인) |
+| `APPIUM_UDID` | 없음 | 이미 켜져 있는 기기에 바로 붙을 때 (`adb devices`의 번호, 예: `emulator-5554`) |
+| `RECORD_SCREEN` | 없음 | `1`이면 테스트마다 화면을 녹화해 `reports/videos/`에 저장 |
+
+### 실행 결과 화면 다시 만들기
+
+1. 녹화하며 실행: PowerShell에서 `$env:RECORD_SCREEN="1"; .venv\Scripts\python -m pytest`
+2. 처음 한 번: `.venv\Scripts\python -m pip install -r tools\requirements.txt`
+3. GIF 만들기: `.venv\Scripts\python tools\make_gif.py` → `docs/images/`에 저장됨 (파일 이름은 `make_gif.py`의 `GIF_NAMES`)
 
 ## 화면 요소 이름(ID)은 어디서 보나
 

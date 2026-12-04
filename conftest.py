@@ -1,5 +1,7 @@
 # pytest가 테스트 전에 자동으로 읽는 파일. 앱을 켜고 끄는 일을 맡는다.
 
+# base64 글자 ↔ 바이트 변환 표준 도구 (화면 녹화 파일 저장용)
+import base64
 # 환경 변수(내 PC에만 있는 설정 값)를 읽는 표준 도구
 import os
 # 파일·폴더 경로를 다루는 표준 도구
@@ -23,14 +25,21 @@ DEFAULT_APK = WORKSPACE / "app-maeum-book" / "build" / "app" / "outputs" / "flut
 APK_PATH = Path(os.environ.get("MAEUM_BOOK_APK", DEFAULT_APK))
 # 사용할 에뮬레이터 이름(emulator -list-avds 결과). 환경 변수 APPIUM_AVD로 바꿀 수 있다
 AVD_NAME = os.environ.get("APPIUM_AVD", "Pixel_7_Pro")
+# 이미 켜져 있는 기기에 바로 붙을 때 쓰는 기기 번호(adb devices 결과, 예: emulator-5554). 있으면 AVD_NAME 대신 쓴다
+DEVICE_UDID = os.environ.get("APPIUM_UDID")
 
 # 내 PC에서 켜 둔 Appium 서버 주소 (appium 명령의 기본 포트 4723)
 APPIUM_SERVER = "http://127.0.0.1:4723"
+# 환경 변수 RECORD_SCREEN=1 이면 테스트마다 에뮬레이터 화면을 녹화한다 (README 실행 결과용)
+RECORD_SCREEN = os.environ.get("RECORD_SCREEN") == "1"
+# 녹화 파일을 저장할 폴더 (reports는 Git에서 제외됨)
+VIDEO_DIR = Path(__file__).resolve().parent / "reports" / "videos"
 
 
 # 이 함수를 fixture로 등록: 테스트 함수의 매개변수 이름이 driver이면 pytest가 자동 실행해 준다
+# request = 지금 실행 중인 테스트 정보(이름 등)를 pytest가 넘겨 주는 값
 @pytest.fixture
-def driver():
+def driver(request):
     """테스트 하나마다 앱을 새로 설치·실행하고, 끝나면 종료한다."""
     # APK가 없으면 Appium 오류 대신 무엇을 해야 하는지 바로 알려 주고 멈춘다
     if not APK_PATH.exists():
@@ -47,10 +56,14 @@ def driver():
     options.automation_name = "UiAutomator2"
     # 표시용 기기 이름 (Android에서는 이 값으로 기기를 고르지 않음)
     options.device_name = "Pixel 7 Pro"
-    # 사용할 에뮬레이터. 꺼져 있으면 Appium이 이 이름으로 켠다
-    options.set_capability("appium:avd", AVD_NAME)
-    # 에뮬레이터가 켜질 때까지 최대 기다리는 시간 (밀리초, 180000 = 3분)
-    options.set_capability("appium:avdLaunchTimeout", 180000)
+    if DEVICE_UDID:
+        # 기기 번호를 줬으면 켜져 있는 그 기기에 바로 붙는다 (에뮬레이터 이름 확인 단계를 건너뜀)
+        options.udid = DEVICE_UDID
+    else:
+        # 사용할 에뮬레이터. 꺼져 있으면 Appium이 이 이름으로 켠다
+        options.set_capability("appium:avd", AVD_NAME)
+        # 에뮬레이터가 켜질 때까지 최대 기다리는 시간 (밀리초, 180000 = 3분)
+        options.set_capability("appium:avdLaunchTimeout", 180000)
     # 설치할 APK 파일 경로 (Path → 문자열로 바꿔서 넣음)
     options.app = str(APK_PATH)
     # 앱의 고유 이름(패키지명). android/app/build.gradle.kts의 applicationId와 같다
@@ -64,7 +77,17 @@ def driver():
 
     # 위 설정으로 Appium 서버에 접속 → 앱 설치·실행. drv로 앱을 조작한다
     drv = webdriver.Remote(APPIUM_SERVER, options=options)
+    # 녹화를 켰으면 테스트 시작 전에 화면 녹화를 시작한다 (기기 안에서 녹화됨)
+    if RECORD_SCREEN:
+        drv.start_recording_screen()
     # drv를 테스트 함수에 넘겨 주고, 테스트가 끝날 때까지 여기서 잠시 멈춤
     yield drv
-    # 테스트가 끝나면(실패해도) 이어서 실행: 앱과 접속을 종료
+    # 테스트가 끝나면(실패해도) 녹화를 멈추고 mp4 파일로 저장한다
+    if RECORD_SCREEN:
+        # stop_recording_screen은 영상을 base64 글자로 돌려준다 → 원래 바이트로 바꿔 저장
+        VIDEO_DIR.mkdir(parents=True, exist_ok=True)
+        # 파일 이름 = 테스트 함수 이름 (예: test_보낸기록_추가하면_목록에_보인다.mp4)
+        video_path = VIDEO_DIR / f"{request.node.name}.mp4"
+        video_path.write_bytes(base64.b64decode(drv.stop_recording_screen()))
+    # 앱과 접속을 종료
     drv.quit()
