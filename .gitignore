@@ -1,0 +1,31 @@
+# 실행할 때 자동으로 생기는 파일 — Git에 올리지 않는다
+__pycache__/
+.pytest_cache/
+reports/
+venv/
+.venv/
+
+# 테스트할 앱 파일 — 앱 저장소에서 빌드해서 쓴다
+*.apk
+
+# 테스트 케이스 엑셀 — GitHub에 올리지 않고 구직 플랫폼에 따로 첨부한다 (원본: _shared\projects\app-maeum-book\qa\)
+*.xlsx
+*.xls
+
+# 환경 값(.env): 로컬에서만 만들고 절대 올리지 않는다
+.env
+.env.*
+!.env.example
+*.env
+
+# 서명 키·인증서
+key.properties
+**/*.keystore
+**/*.jks
+*.p8
+*.p12
+*.mobileprovision
+
+# 서버 비밀 키·서비스 계정
+/secrets/
+*service-account*.json
