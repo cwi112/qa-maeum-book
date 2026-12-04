@@ -85,6 +85,18 @@ class BasePage:
             # "안 보인다"로 돌려줌
             return False
 
+    # 요소가 화면에서 사라졌는지 확인 (예: 저장 후 입력 화면이 닫혔는지)
+    def is_gone(self, test_id):
+        """TIMEOUT초 안에 그 ID의 요소가 없어지면 True, 계속 남아 있으면 False."""
+        try:
+            # invisibility_of_element_located = 요소가 안 보이거나 아예 없으면 조건 충족
+            WebDriverWait(self.driver, self.TIMEOUT).until(
+                EC.invisibility_of_element_located(self._by(test_id))
+            )
+            return True
+        except Exception:
+            return False
+
     # 키보드가 떠 있으면 내린다 (저장 버튼을 가리는 것 방지)
     def hide_keyboard(self):
         # 키보드가 화면에 보이는지 확인하고

@@ -33,6 +33,11 @@ class EntryFormPage(BasePage):
         """예: 50000 → form_amount_add_50000 버튼"""
         self.tap(f"form_amount_add_{amount}")
 
+    # 입력 화면이 닫혔는지 (저장에 성공하면 화면이 닫히고 목록으로 돌아간다)
+    def is_closed(self):
+        # 이름 입력 칸이 사라졌으면 = 입력 화면이 닫힘
+        return self.is_gone(self.PERSON_NAME)
+
     # 저장하기
     def save(self):
         # 키보드가 저장 버튼을 가릴 수 있으니 먼저 내리고
