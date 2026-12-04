@@ -17,6 +17,8 @@ from PIL import Image
 # 이 파일(tools\make_gif.py) 기준으로 저장소 맨 위 폴더
 ROOT = Path(__file__).resolve().parent.parent
 VIDEO_DIR = ROOT / "reports" / "videos"
+# 마지막 장면(테스트 결과)을 멈춰 보여 줄 시간 (밀리초, 3000 = 3초)
+HOLD_LAST_MS = 3000
 GIF_DIR = ROOT / "docs" / "images"
 # README에서 쓰는 GIF 파일 이름 (한글 파일 이름은 주소가 길어져서 영어로 바꿈). 없는 테스트는 테스트 이름 그대로
 GIF_NAMES = {
@@ -39,12 +41,16 @@ def to_gif(video: Path, gif: Path, fps: int, width: int) -> None:
         Image.frombytes("RGB", size, data).quantize(colors=128, method=Image.Quantize.MEDIANCUT)
         for data in reader
     ]
-    # 첫 장면에 나머지를 이어 붙여 GIF로 저장 (duration = 장면 하나 보여 줄 시간, 밀리초)
+    # 장면마다 보여 줄 시간(밀리초). 마지막 장면(테스트 결과 화면)은 오래 멈춰 둔다
+    # → 반복 재생할 때 결과를 보기 전에 첫 화면(로그인)으로 튀어 보이지 않게
+    durations = [int(1000 / fps)] * len(frames)
+    durations[-1] = HOLD_LAST_MS
+    # 첫 장면에 나머지를 이어 붙여 GIF로 저장
     frames[0].save(
         gif,
         save_all=True,
         append_images=frames[1:],
-        duration=int(1000 / fps),
+        duration=durations,
         loop=0,  # 0 = 무한 반복
         optimize=True,
     )

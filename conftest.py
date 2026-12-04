@@ -4,6 +4,8 @@
 import base64
 # 환경 변수(내 PC에만 있는 설정 값)를 읽는 표준 도구
 import os
+# 잠시 기다리기(sleep)용 표준 도구
+import time
 # 파일·폴더 경로를 다루는 표준 도구
 from pathlib import Path
 
@@ -84,6 +86,8 @@ def driver(request):
     yield drv
     # 테스트가 끝나면(실패해도) 녹화를 멈추고 mp4 파일로 저장한다
     if RECORD_SCREEN:
+        # 바로 멈추면 마지막 1초쯤이 영상에서 잘린다 → 결과 화면이 녹화되도록 2초 더 찍는다
+        time.sleep(2)
         # stop_recording_screen은 영상을 base64 글자로 돌려준다 → 원래 바이트로 바꿔 저장
         VIDEO_DIR.mkdir(parents=True, exist_ok=True)
         # 파일 이름 = 테스트 함수 이름 (예: test_보낸기록_추가하면_목록에_보인다.mp4)
